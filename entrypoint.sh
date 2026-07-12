@@ -31,6 +31,23 @@ EOF
   fi
 } >> /etc/asterisk/pjsip.conf
 
+# AMI (Asterisk Manager Interface) — o backend usa p/ recarregar registrations
+# outbound após provisionar trunk. Só habilita se AMI_USER/AMI_PASS vierem no env.
+if [ -n "${ASTERISK_AMI_USER}" ] && [ -n "${ASTERISK_AMI_PASS}" ]; then
+  cat > /etc/asterisk/manager.conf <<EOF
+[general]
+enabled=yes
+port=5038
+bindaddr=0.0.0.0
+
+[${ASTERISK_AMI_USER}]
+secret=${ASTERISK_AMI_PASS}
+read=system,call,command,reporting
+write=system,call,command,reporting
+EOF
+  echo "[entrypoint] AMI habilitado (user=${ASTERISK_AMI_USER})"
+fi
+
 echo "[entrypoint] res_pgsql.conf gerado (dbhost=${ASTERISK_DB_HOST:-pgvector_pgvector} dbname=${ASTERISK_DB_NAME:-atendzappy}) public_ip=${PUBLIC_IP:-<none>}"
 
 # Sobe o Asterisk em foreground.
