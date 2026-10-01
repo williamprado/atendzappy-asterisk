@@ -13,6 +13,18 @@ dbpass=${ASTERISK_DB_PASS}
 requirements=warn
 EOF
 
+# O arquivo persiste entre reinicios. Remova apenas o transporte gerenciado
+# antes de regenerar; blocos duplicados invalidam toda a configuracao PJSIP.
+transport_tmp="$(mktemp /etc/asterisk/pjsip.conf.XXXXXX)"
+awk '
+  /^[[:space:]]*\[/ {
+    managed = ($0 ~ /^[[:space:]]*\[transport-udp\][[:space:]]*$/)
+  }
+  !managed { print }
+' /etc/asterisk/pjsip.conf > "$transport_tmp"
+cat "$transport_tmp" > /etc/asterisk/pjsip.conf
+rm -f "$transport_tmp"
+
 # transport-udp (trunks PSTN) — sempre criado. Com PUBLIC_IP, anuncia o IP
 # público no SDP (senão o RTP dos trunks sai com IP interno e o áudio falha).
 {
